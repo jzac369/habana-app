@@ -189,7 +189,7 @@ const DEF_AG=[{id:'magna',name:'Magna',on:true},{id:'dalang',name:'Dals',on:true
 let S=null;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
 if(!S||!S.agencies||!S.entries)S={name:'',rate:1.15,agencies:[],entries:[]};
 (function migrate(){
- S.goal=S.goal>0?S.goal:1000;if(!S.goalSet&&S.goal===100)S.goal=1000;if(!Array.isArray(S.workdays)||!S.workdays.length)S.workdays=[1,2,3,4,5];S.rate=S.rate>0?S.rate:1.15;S.show=Object.assign({},DEF_SHOW,S.show||{});if(!S.notif||typeof S.notif!=='object')S.notif={};S.notif=Object.assign({day:true,month:true,asked:false,lastDay:'',lastMonth:''},S.notif);if(S.view!=='mini')S.view='full';if(!Array.isArray(S.off))S.off=[];if(!S.jobs||typeof S.jobs!=='object')S.jobs={};if(!S.upcoming||typeof S.upcoming!=='object')S.upcoming={};if(!S.full||typeof S.full!=='object')S.full={};S.pushTopic=S.pushTopic||'';
+ S.goal=S.goal>0?S.goal:1000;if(!S.goalSet&&S.goal===100)S.goal=1000;if(!Array.isArray(S.workdays)||!S.workdays.length)S.workdays=[1,2,3,4,5];S.rate=S.rate>0?S.rate:1.15;S.show=Object.assign({},DEF_SHOW,S.show||{});if(!S.notif||typeof S.notif!=='object')S.notif={};S.notif=Object.assign({day:true,month:true,asked:false,lastDay:'',lastMonth:''},S.notif);if(S.view!=='mini')S.view='full';if(!Array.isArray(S.off))S.off=[];if(!S.zero||typeof S.zero!=='object')S.zero={};if(!S.fullAt||typeof S.fullAt!=='object')S.fullAt={};if(!S.jobs||typeof S.jobs!=='object')S.jobs={};if(!S.upcoming||typeof S.upcoming!=='object')S.upcoming={};if(!S.full||typeof S.full!=='object')S.full={};S.pushTopic=S.pushTopic||'';
  DEF_AG.forEach(d=>{const a=S.agencies.find(x=>x.id===d.id);if(!a)S.agencies.push({...d});else if(d.id==='dalang'&&/^Dalang/.test(a.name))a.name='Dals'});
 })();
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
@@ -591,7 +591,7 @@ $('imp').onclick=()=>{
  if(b.style.display==='none'){b.style.display='block';b.value='';b.focus();$('err2').textContent='Vlož text zálohy a ťukni znova na „Obnoviť zo zálohy“.';return}
  try{const d=JSON.parse(b.value);if(!d.agencies||!d.entries)throw 0;if(!confirm('Prepísať všetky údaje v tejto appke zálohou?'))return;S=d;migrate2();save();b.style.display='none';$('sh2').classList.remove('on');render()}catch(e){$('err2').textContent='Záloha sa nedá prečítať.'}
 };
-function migrate2(){S.goal=S.goal>0?S.goal:1000;if(!Array.isArray(S.workdays)||!S.workdays.length)S.workdays=[1,2,3,4,5];S.rate=S.rate>0?S.rate:1.15;S.show=Object.assign({},DEF_SHOW,S.show||{});if(!S.notif||typeof S.notif!=='object')S.notif={};S.notif=Object.assign({day:true,month:true,asked:false,lastDay:'',lastMonth:''},S.notif);if(S.view!=='mini')S.view='full';if(!Array.isArray(S.off))S.off=[];if(!S.jobs||typeof S.jobs!=='object')S.jobs={};if(!S.upcoming||typeof S.upcoming!=='object')S.upcoming={};if(!S.full||typeof S.full!=='object')S.full={};S.pushTopic=S.pushTopic||'';DEF_AG.forEach(d=>{if(!S.agencies.find(x=>x.id===d.id))S.agencies.push({...d})})}
+function migrate2(){S.goal=S.goal>0?S.goal:1000;if(!Array.isArray(S.workdays)||!S.workdays.length)S.workdays=[1,2,3,4,5];S.rate=S.rate>0?S.rate:1.15;S.show=Object.assign({},DEF_SHOW,S.show||{});if(!S.notif||typeof S.notif!=='object')S.notif={};S.notif=Object.assign({day:true,month:true,asked:false,lastDay:'',lastMonth:''},S.notif);if(S.view!=='mini')S.view='full';if(!Array.isArray(S.off))S.off=[];if(!S.zero||typeof S.zero!=='object')S.zero={};if(!S.fullAt||typeof S.fullAt!=='object')S.fullAt={};if(!S.jobs||typeof S.jobs!=='object')S.jobs={};if(!S.upcoming||typeof S.upcoming!=='object')S.upcoming={};if(!S.full||typeof S.full!=='object')S.full={};S.pushTopic=S.pushTopic||'';DEF_AG.forEach(d=>{if(!S.agencies.find(x=>x.id===d.id))S.agencies.push({...d})})}
 
 /* ---------- Portal import (Dalang, Magna) ---------- */
 const HAS=()=>!!window.Android&&typeof Android.importPortal==='function';
@@ -599,7 +599,13 @@ const AUTO={dalang:{label:'Dals',unit:['hovor','hovory','hovorov']},magna:{label
 const autoOn=()=>Object.keys(AUTO).filter(k=>agOn(k));
 function dalangBtn(){$('dal').style.display=(HAS()&&autoOn().length)?'inline-flex':'none'}
 let queue=[];
-function nextImport(){const a=queue.shift();if(a)Android.importPortal(a,Y,M+1)}
+const FASTWIN=3,FULLEVERY=7*864e5;let fullNext={};
+function nextImport(){const a=queue.shift();if(!a)return;
+ const now0=new Date(),pre=Y+'-'+pad(M+1)+'-',cur=Y===now0.getFullYear()&&M===now0.getMonth();
+ const fa=S.fullAt[a+'|'+pre]||0;
+ const fast=a==='magna'&&cur&&S.full[a+'|'+pre]&&!fullNext[a]&&Date.now()-fa<FULLEVERY;
+ delete fullNext[a];
+ Android.importPortal(a,Y,M+1+(fast?FASTWIN*100:0))}
 function startImport(list){
  if(!HAS()){alert('Sťahovanie funguje len v Android appke.');return}
  queue=list.filter(a=>agOn(a));
@@ -645,9 +651,29 @@ window.onImport=function(portal,str){
  const b0=snap();
  const pre=d.y+'-'+pad(d.m)+'-';
  const jb=(S.jobs[portal]=S.jobs[portal]||{});
- Object.keys(jb).forEach(r=>{if(jb[r].date.startsWith(pre))delete jb[r]});
- const seen={};let sum=0,n=0;
- (d.sessions||[]).forEach(s=>{const iso=isoOf(s.date);if(!iso)return;let ref=sessRef(s);if(seen[ref]){ref+='#'+(seen[ref]++)}else seen[ref]=1;jb[ref]=jobOf(s,iso);sum+=s.pay;n++});
+ const zr=(S.zero[portal]=S.zero[portal]||{});
+ let sum=0,n=0;
+ if(d.partial){
+  const fresh={};(d.sessions||[]).forEach(s=>{if(s.ref)fresh[s.ref]=s});
+  const fz={};(d.zero||[]).forEach(r=>{fz[r]=1});
+  const ids={};let unknown=0;
+  (d.refs||[]).forEach(x=>{ids[x.id]=x.c;const id=String(x.id);
+   if(fresh[id]||fz[id])return;
+   const c=jb[id];
+   if(c){if(!!c.cancelled!==!!x.c)unknown++}
+   else if(!zr[id])unknown++});
+  if(unknown>0||!(d.refs||[]).length){fullNext[portal]=1;queue.unshift(portal);nextImport();return}
+  Object.keys(jb).forEach(r=>{if(jb[r].date.startsWith(pre)&&!(r in ids)&&!fresh[r])delete jb[r]});
+  Object.keys(fresh).forEach(r=>{const s=fresh[r],iso=isoOf(s.date);if(iso)jb[r]=jobOf(s,iso)});
+  Object.keys(fz).forEach(r=>{zr[r]=1;delete jb[r]});
+  Object.keys(jb).forEach(r=>{const s=jb[r];if(s.date.startsWith(pre)){sum+=s.pay;n++}});
+ }else{
+  Object.keys(jb).forEach(r=>{if(jb[r].date.startsWith(pre))delete jb[r]});
+  const seen={};
+  (d.sessions||[]).forEach(s=>{const iso=isoOf(s.date);if(!iso)return;let ref=sessRef(s);if(seen[ref]){ref+='#'+(seen[ref]++)}else seen[ref]=1;jb[ref]=jobOf(s,iso);sum+=s.pay;n++});
+  (d.zero||[]).forEach(r=>{zr[r]=1});
+  S.fullAt[portal+'|'+pre]=Date.now();
+ }
  S.full[portal+'|'+pre]=1;
  rebuildAuto(portal,pre);
  S['last_'+portal]=new Date().toISOString();save();notifyCheck(b0);
